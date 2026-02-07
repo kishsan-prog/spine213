@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spine Librarian Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background-color: #f4f4f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    .librarian-container {
+        max-width: 750px;
+        margin: 40px auto;
+        padding: 40px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+    }
+
+    h2 { font-weight: 800; letter-spacing: -1px; margin-bottom: 5px; }
+    p.subtitle { color: #666; margin-bottom: 30px; }
+
+    .form-group { margin-bottom: 25px; }
+    .form-group label { 
+        display: block; 
+        margin-bottom: 10px; 
+        font-weight: 700; 
+        font-size: 0.85rem; 
+        text-transform: uppercase; 
+        color: #444; 
+    }
+    
+    input[type="text"], textarea {
+        width: 100%;
+        padding: 14px;
+        border: 2px solid #f0f0f0;
+        border-radius: 10px;
+        font-size: 1rem;
+        background: #fafafa;
+        transition: all 0.3s;
+    }
+
+    input:focus, textarea:focus { 
+        outline: none; 
+        border-color: #333; 
+        background: white;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    /* Category Buttons Styling */
+    .category-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 15px;
+        background: #fdfdfd;
+        border: 2px dashed #eee;
+        border-radius: 12px;
+    }
+
+    .cat-tag {
+        padding: 10px 18px;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 30px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 600;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        user-select: none;
+        color: #555;
+    }
+
+    .cat-tag.selected {
+        background: #000;
+        color: #fff;
+        border-color: #000;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .cat-tag:hover:not(.selected) {
+        border-color: #333;
+        background: #f0f0f0;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 20px;
+        background: #000;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: transform 0.2s, background 0.3s;
+        margin-top: 20px;
+    }
+
+    .submit-btn:hover { background: #222; transform: translateY(-2px); }
+    .submit-btn:active { transform: translateY(0); }
+    .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    #statusMsg {
+        margin-top: 25px;
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        font-weight: 600;
+        display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="librarian-container">
+    <div style="text-align: center;">
+        <img src="Spine.jpg" style="width: 70px; border-radius: 15px; margin-bottom: 15px;">
+        <h2>Librarian Portal</h2>
+        <p class="subtitle">Add a book to the Spine Global Library</p>
+    </div>
+
+    <form id="libBookForm">
+        <div class="form-group">
+            <label>Book Title</label>
+            <input type="text" id="libTitle" placeholder="The Alchemist" required>
+        </div>
+
+        <div class="form-group">
+            <label>Author</label>
+            <input type="text" id="libAuthor" placeholder="Paulo Coelho" required>
+        </div>
+
+        <div class="form-group">
+            <label>ISBN (10 or 13 digits)</label>
+            <input type="text" id="libIsbn" placeholder="9780062315007" required>
+        </div>
+
+        <div class="form-group">
+            <label>Categories (Select one or more)</label>
+            <div class="category-grid" id="categoryGrid">
+                </div>
+        </div>
+
+        <div class="form-group">
+            <label>Description</label>
+            <textarea id="libDescription" rows="5" placeholder="Enter a compelling summary..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Cover Image (Upload WebP for best performance)</label>
+            <input type="file" id="libThumbnail" accept="image/*" required>
+        </div>
+
+        <button type="submit" class="submit-btn" id="publishBtn">
+            <i class="fa-solid fa-paper-plane"></i> &nbsp; Publish to Library
+        </button>
+    </form>
+
+    <div id="statusMsg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://svjbkzhspdoljkkepwos.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2amJremhzcGRvbGpra2Vwd29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg5MjA4MzAsImV4cCI6MjA4NDQ5NjgzMH0.2FghI4T31CMAVekvy5s4Prv8fI8noLV3QHrVNyCthkU";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const categories = [
+        "Literary Fiction", "Contemporary Fiction", "Historical Fiction", "Mystery", "Thriller", 
+        "Suspense", "Sci-Fi", "Fantasy", "Horror", "Romance", "Picture Books", 
+        "Early Readers", "Middle Grade", "Young Adult (YA)", "Juvenile Fiction", 
+        "Juvenile Fantasy", "Juvenile Mystery", "Biography", "Memoir", "True Crime", 
+        "History", "Philosophy", "Psychology", "Self-Help", "Science", "Technology", "Cookbooks"
+    ];
+
+    const grid = document.getElementById('categoryGrid');
+    const selectedCategories = new Set();
+
+    // Create Tag Buttons
+    categories.sort().forEach(cat => {
+        const btn = document.createElement('div');
+        btn.className = 'cat-tag';
+        btn.innerText = cat;
+        btn.onclick = () => {
+            if (selectedCategories.has(cat)) {
+                selectedCategories.delete(cat);
+                btn.classList.remove('selected');
+            } else {
+                selectedCategories.add(cat);
+                btn.classList.add('selected');
+            }
+        };
+        grid.appendChild(btn);
+    });
+
+    document.getElementById('libBookForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('publishBtn');
+        const status = document.getElementById('statusMsg');
+        
+        if (selectedCategories.size === 0) {
+            alert("Please select at least one category tag!");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading...`;
+
+        const file = document.getElementById('libThumbnail').files[0];
+        const fileName = `${Date.now()}-${file.name.replace(/\s/g, '_')}`;
+
+        try {
+            // 1. Upload Image
+            const { error: uploadErr } = await db.storage.from('book-covers').upload(`covers/${fileName}`, file);
+            if (uploadErr) throw uploadErr;
+
+            // 2. Get Public URL
+            const { data: urlData } = db.storage.from('book-covers').getPublicUrl(`covers/${fileName}`);
+
+            // 3. Save to Table
+            const { error: dbErr } = await db.from('books').insert([{
+                title: document.getElementById('libTitle').value,
+                author: document.getElementById('libAuthor').value,
+                isbn: document.getElementById('libIsbn').value,
+                description: document.getElementById('libDescription').value,
+                category: Array.from(selectedCategories), // Saves as Array
+                thumbnail: urlData.publicUrl
+            }]);
+
+            if (dbErr) throw dbErr;
+
+            status.style.display = "block";
+            status.style.background = "#dcfce7";
+            status.style.color = "#166534";
+            status.innerText = "SUCCESS! Book has been added to Spine.";
+            
+            // Reset Form
+            document.getElementById('libBookForm').reset();
+            selectedCategories.clear();
+            document.querySelectorAll('.cat-tag').forEach(t => t.classList.remove('selected'));
+
+        } catch (err) {
+            status.style.display = "block";
+            status.style.background = "#fee2e2";
+            status.style.color = "#991b1b";
+            status.innerText = "ERROR: " + err.message;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> &nbsp; Publish to Library`;
+        }
+    };
+</script>
+</body>
+</html>

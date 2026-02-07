@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spine – Public Library</title>
+  <link rel="icon" type="image/jpeg" href="Spine.jpg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .suggestion-item-box {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #eee;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .suggestion-item-box h4 {
+      margin: 0 0 5px 0;
+      color: #382110;
+    }
+    .suggestion-item-box p {
+      margin: 5px 0;
+      font-size: 0.9rem;
+      color: #666;
+    }
+    .suggestion-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #999;
+    }
+    .delete-suggestion-btn {
+      background: #fee;
+      color: #d9534f;
+      border: 1px solid #d9534f;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .delete-suggestion-btn:hover {
+      background: #fcc;
+    }
+    .rec-book-card {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #eee;
+      display: flex;
+      gap: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .rec-book-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .rec-book-card img {
+      width: 60px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+    .rec-book-info h4 {
+      margin: 0 0 5px 0;
+      color: #382110;
+    }
+    .rec-book-info p {
+      margin: 3px 0;
+      font-size: 0.85rem;
+      color: #666;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 15px;
+      color: #ddd;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container" id="appMain" style="display: none;">
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <img src="Spine.jpg" class="logo-small" alt="Logo" />
+      <h2>Public Library</h2>
+    </div>
+    <div class="shelf-group">
+      <button class="shelf-btn active" data-shelf="all"><i class="fa-solid fa-book-open"></i> All Books</button>
+      <button class="shelf-btn" data-shelf="want"><i class="fa-solid fa-bookmark"></i> Want to Read</button>
+      <button class="shelf-btn" data-shelf="reading"><i class="fa-solid fa-book-reader"></i> Currently Reading</button>
+      <button class="shelf-btn" data-shelf="read"><i class="fa-solid fa-circle-check"></i> Read</button>
+      <button class="shelf-btn" data-shelf="recommendations"><i class="fa-solid fa-lightbulb"></i> Recommendations</button>
+      <button class="shelf-btn" data-shelf="suggestions"><i class="fa-solid fa-comments"></i> Suggestions</button>
+    </div>
+    <div class="sidebar-footer" style="margin-top: auto; padding-top: 20px; border-top: 1px solid #eee;">
+        <div id="adminBadge" style="display:none; color: #d97706; background: #fef3c7; padding: 4px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; margin-bottom: 10px; text-align: center;">
+            <i class="fa-solid fa-shield-halved"></i> ADMIN
+        </div>
+        <p style="font-size: 0.8rem; color: #777; margin-bottom: 10px;">User: <span id="userDisplay"></span></p>
+        <a href="login.html" id="logoutBtn" class="shelf-btn" style="color: #d9534f; border: none; background: none; cursor: pointer; width: 100%; text-align: left; padding: 10px 0; text-decoration: none; display: block;">
+    <i class="fa-solid fa-right-from-bracket"></i> Logout
+</a>
+    </div>
+  </nav>
+
+  <main class="content">
+    <header class="header">
+      <h1>Spine</h1>
+      <p>A community book catalog</p>
+    </header>
+    <div class="controls">
+      <button id="showFormBtn"><i class="fa-solid fa-plus"></i> Add Book</button>
+      <div class="search-container">
+        <div class="search-input-wrapper">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="bookSearch" placeholder="Search library..." />
+        </div>
+      </div>
+      <div class="filter-wrapper">
+        <select id="categoryFilter"><option value="">All Categories</option></select>
+      </div>
+    </div>
+    <section class="books-section">
+      <h2 id="currentShelfTitle">All Books</h2>
+      <div id="books" class="grid"></div>
+      <div id="recommendationsView" style="display:none;"></div>
+      <div id="suggestionsView" style="display:none;">
+        <button id="addSuggestionBtn" style="background: #382110; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-bottom: 20px;">
+          <i class="fa-solid fa-plus"></i> Add Book Suggestion
+        </button>
+        <div id="suggestionsList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="bookModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <span id="closeModal" class="close">&times;</span>
+    <h2>Add to Library</h2>
+    <form id="bookForm">
+      <input id="title" type="text" placeholder="Book title" required />
+      <input id="author" type="text" placeholder="Author" required />
+      <input id="isbn" type="text" placeholder="ISBN" required />
+      <textarea id="description" placeholder="Description..." required></textarea>
+      <select id="categorySelect" required><option value="">Select Category</option></select>
+      <input id="thumbnail" type="file" accept="image/*" />
+      <input id="thumbnailUrl" type="text" placeholder="Or Image URL" />
+      <button type="submit" class="submit-btn">Publish</button>
+    </form>
+  </div>
+</div>
+
+<div id="suggestionModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <span id="closeSuggestionModal" class="close">&times;</span>
+    <h2>Suggest a Book</h2>
+    <form id="suggestionForm">
+      <input id="sugTitle" type="text" placeholder="Book title" required />
+      <input id="sugAuthor" type="text" placeholder="Author" required />
+      <textarea id="sugReason" placeholder="Why should this book be added?" required></textarea>
+      <button type="submit" class="submit-btn">Submit Suggestion</button>
+    </form>
+  </div>
+</div>
+
+<div id="detailPage" class="detail-overlay" style="display:none;">
+  <div class="detail-content">
+    <button id="closeDetail" class="close-btn"><i class="fa-solid fa-arrow-left"></i> Back</button>
+    <div class="detail-flex">
+      <div class="detail-left">
+        <img id="detailImg" />
+        <div class="shelf-selector">
+          <label>Your Rating (Click to toggle)</label>
+          <div class="star-rating">
+            <i class="fa-star fa-regular" data-value="1"></i>
+            <i class="fa-star fa-regular" data-value="2"></i>
+            <i class="fa-star fa-regular" data-value="3"></i>
+            <i class="fa-star fa-regular" data-value="4"></i>
+            <i class="fa-star fa-regular" data-value="5"></i>
+          </div>
+          <label>Shelf Status</label>
+          <select id="statusSelect">
+            <option value="none">Not Shelved</option>
+            <option value="want">Want to Read</option>
+            <option value="reading">Currently Reading</option>
+            <option value="read">Read</option>
+          </select>
+          <button id="adminDeleteBtn" style="display:none; color: red; margin-top: 15px; padding: 10px; background: #fee; border: 1px solid red; border-radius: 6px; cursor: pointer; width: 100%;">Delete Book</button>
+        </div>
+      </div>
+      <div class="detail-right">
+        <h1 id="detailTitle"></h1>
+        <p id="detailAuthorDisplay" style="font-style: italic; color: #666; margin-bottom: 10px;"></p>
+        <p id="detailIsbnDisplay" style="font-size: 0.9rem; color: #999; margin-bottom: 15px;"></p>
+        <span id="detailCat" class="badge"></span>
+        <p id="detailDesc" style="margin-top: 20px; line-height: 1.8;"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://svjbkzhspdoljkkepwos.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2amJremhzcGRvbGpra2Vwd29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg5MjA4MzAsImV4cCI6MjA4NDQ5NjgzMH0.2FghI4T31CMAVekvy5s4Prv8fI8noLV3QHrVNyCthkU";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const ADMIN_EMAIL = "your-actual-email@gmail.com"; 
+let currentUser = null, allBooksData = [], currentBookId = null, userRatingForCurrentBook = 0;
+let currentShelf = "all";
+let suggestions = [];
+
+// Load suggestions from localStorage
+function loadSuggestions() {
+    const stored = localStorage.getItem('spineSuggestions');
+    suggestions = stored ? JSON.parse(stored) : [];
+}
+
+function saveSuggestions() {
+    localStorage.setItem('spineSuggestions', JSON.stringify(suggestions));
+}
+
+// --- AUTH PROTECTOR ---
+db.auth.onAuthStateChange((event, session) => {
+    if (!session) {
+        window.location.href = "login.html";
+    } else {
+        currentUser = session.user;
+        document.getElementById("appMain").style.display = "flex";
+        document.getElementById("userDisplay").innerText = currentUser.email;
+        if (currentUser.email === ADMIN_EMAIL) document.getElementById("adminBadge").style.display = "block";
+        loadSuggestions();
+        init();
+    }
+});
+
+document.getElementById("logoutBtn").onclick = async () => {
+    await db.auth.signOut();
+    window.location.href = "login.html";
+};
+
+// --- DATA LOGIC ---
+async function init() {
+    setupCategories();
+    await loadBooks();
+    setupShelfButtons();
+}
+
+function setupCategories() {
+    const cats = ["Biography", "Fantasy", "History", "Mystery", "Romance", "Sci-Fi", "Thriller"].sort();
+    const filter = document.getElementById("categoryFilter"), select = document.getElementById("categorySelect");
+    cats.forEach(c => {
+        filter.add(new Option(c, c));
+        select.add(new Option(c, c));
+    });
+}
+
+async function loadBooks() {
+    const { data: books } = await db.from("books").select("*").order("id", { ascending: false });
+    const { data: allStats } = await db.from("user_books").select("*");
+    
+    allBooksData = (books || []).map(b => {
+        const myStat = allStats?.find(s => s.book_id === b.id && s.user_id === currentUser.id);
+        const bookRatings = allStats?.filter(s => s.book_id === b.id && s.rating > 0) || [];
+        const avg = bookRatings.length > 0 ? (bookRatings.reduce((a, c) => a + c.rating, 0) / bookRatings.length).toFixed(1) : 0;
+        return { ...b, myStatus: myStat?.status || 'none', myRating: myStat?.rating || 0, avgRating: avg };
+    });
+    
+    applyFilters();
+}
+
+function applyFilters() {
+    const term = document.getElementById("bookSearch").value.toLowerCase();
+    const cat = document.getElementById("categoryFilter").value;
+    
+    // Hide all views first
+    document.getElementById("books").style.display = "none";
+    document.getElementById("recommendationsView").style.display = "none";
+    document.getElementById("suggestionsView").style.display = "none";
+    
+    if (currentShelf === "recommendations") {
+        showRecommendations();
+        return;
+    }
+    
+    if (currentShelf === "suggestions") {
+        showSuggestions();
+        return;
+    }
+    
+    // Show books grid for regular shelves
+    document.getElementById("books").style.display = "grid";
+    
+    let filtered = allBooksData.filter(b => {
+        const matchTerm = b.title.toLowerCase().includes(term) || b.author.toLowerCase().includes(term);
+        const matchCat = !cat || b.category === cat;
+        
+        let matchShelf = true;
+        if (currentShelf === "want") {
+            matchShelf = b.myStatus === "want";
+        } else if (currentShelf === "reading") {
+            matchShelf = b.myStatus === "reading";
+        } else if (currentShelf === "read") {
+            matchShelf = b.myStatus === "read";
+        }
+        
+        return matchTerm && matchCat && matchShelf;
+    });
+    
+    renderBooks(filtered);
+}
+
+function renderBooks(data) {
+    const container = document.getElementById("books");
+    container.innerHTML = "";
+    
+    if (data.length === 0) {
+        container.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #999; padding: 40px;">No books found in this shelf.</p>`;
+        return;
+    }
+    
+    data.forEach(book => {
+        const div = document.createElement("div");
+        div.className = "book-card";
+        let stars = '';
+        for (let i = 1; i <= 5; i++) stars += `<i class="fa-star ${i <= Math.round(book.avgRating) ? 'fa-solid' : 'fa-regular'}"></i>`;
+        
+        div.innerHTML = `
+            <img src="${book.thumbnail}"> 
+            <div class="book-info">
+                <h3>${book.title}</h3>
+                <div style="color: gold; font-size: 0.8rem;">${stars} <span>(${book.avgRating})</span></div>
+            </div>`;
+        div.onclick = () => openDetail(book);
+        container.appendChild(div);
+    });
+}
+
+function showRecommendations() {
+    document.getElementById("recommendationsView").style.display = "block";
+    const container = document.getElementById("recommendationsView");
+    
+    // Find books user rated 4 or 5 stars
+    const highRatedBooks = allBooksData.filter(b => b.myRating >= 4);
+    
+    if (highRatedBooks.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-star"></i>
+                <p>Rate some books 4 or 5 stars to get personalized recommendations!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Get genres from high rated books
+    const likedGenres = [...new Set(highRatedBooks.map(b => b.category))];
+    
+    // Find unread books in those genres
+    const recommendations = allBooksData.filter(b => 
+        likedGenres.includes(b.category) && 
+        b.myStatus !== 'read' && 
+        b.myRating === 0
+    ).slice(0, 10);
+    
+    if (recommendations.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-book"></i>
+                <p>No new recommendations available. You've explored most books in your favorite genres!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = `<p style="color: #666; margin-bottom: 20px;">Based on your ${likedGenres.join(', ')} preferences:</p>`;
+    
+    recommendations.forEach(book => {
+        const div = document.createElement("div");
+        div.className = "rec-book-card";
+        div.innerHTML = `
+            <img src="${book.thumbnail}">
+            <div class="rec-book-info">
+                <h4>${book.title}</h4>
+                <p><strong>${book.author}</strong></p>
+                <p style="color: #382110;">${book.category}</p>
+            </div>
+        `;
+        div.onclick = () => openDetail(book);
+        container.appendChild(div);
+    });
+}
+
+function showSuggestions() {
+    document.getElementById("suggestionsView").style.display = "block";
+    renderSuggestions();
+}
+
+function renderSuggestions() {
+    const container = document.getElementById("suggestionsList");
+    
+    if (suggestions.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-lightbulb"></i>
+                <p>No suggestions yet. Be the first to suggest a book!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = "";
+    suggestions.forEach((sug, index) => {
+        const div = document.createElement("div");
+        div.className = "suggestion-item-box";
+        div.innerHTML = `
+            <h4>${sug.title}</h4>
+            <p><strong>Author:</strong> ${sug.author}</p>
+            <p><strong>Reason:</strong> ${sug.reason}</p>
+            <div class="suggestion-meta">
+                <span>Suggested by: ${sug.userEmail}</span>
+                <button class="delete-suggestion-btn" onclick="deleteSuggestion(${index})">
+                    <i class="fa-solid fa-trash"></i> Delete
+                </button>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function deleteSuggestion(index) {
+    if (confirm("Delete this suggestion?")) {
+        suggestions.splice(index, 1);
+        saveSuggestions();
+        renderSuggestions();
+    }
+}
+
+// Make deleteSuggestion globally accessible
+window.deleteSuggestion = deleteSuggestion;
+
+function setupShelfButtons() {
+    document.querySelectorAll(".shelf-btn").forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll(".shelf-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentShelf = btn.dataset.shelf;
+            document.getElementById("currentShelfTitle").innerText = btn.innerText;
+            applyFilters();
+        };
+    });
+}
+
+function openDetail(book) {
+    currentBookId = book.id; 
+    userRatingForCurrentBook = book.myRating;
+    document.getElementById("detailPage").style.display = "block";
+    document.getElementById("detailImg").src = book.thumbnail;
+    document.getElementById("detailTitle").innerText = book.title;
+    document.getElementById("detailAuthorDisplay").innerText = "by " + book.author;
+    document.getElementById("detailIsbnDisplay").innerText = "ISBN: " + (book.isbn || "N/A");
+    document.getElementById("detailDesc").innerText = book.description;
+    document.getElementById("detailCat").innerText = book.category;
+    document.getElementById("statusSelect").value = book.myStatus;
+    updateDetailStars(userRatingForCurrentBook);
+    document.getElementById("adminDeleteBtn").style.display = (currentUser.email === ADMIN_EMAIL) ? "block" : "none";
+}
+
+function updateDetailStars(rating) {
+    document.querySelectorAll(".star-rating i").forEach(s => {
+        const val = parseInt(s.dataset.value);
+        s.classList.toggle("fa-solid", val <= rating);
+        s.classList.toggle("fa-regular", val > rating);
+    });
+}
+
+// --- USER ACTIONS ---
+document.querySelectorAll(".star-rating i").forEach(star => {
+    star.onclick = async () => {
+        let val = parseInt(star.dataset.value);
+        if (val === userRatingForCurrentBook) val = 0;
+        await db.from("user_books").upsert({ user_id: currentUser.id, book_id: currentBookId, rating: val }, { onConflict: 'user_id, book_id' });
+        userRatingForCurrentBook = val;
+        updateDetailStars(val);
+        await loadBooks();
+    };
+});
+
+document.getElementById("statusSelect").onchange = async (e) => {
+    await db.from("user_books").upsert({ user_id: currentUser.id, book_id: currentBookId, status: e.target.value }, { onConflict: 'user_id, book_id' });
+    await loadBooks();
+};
+
+document.getElementById("showFormBtn").onclick = () => document.getElementById("bookModal").style.display = "block";
+document.getElementById("closeModal").onclick = () => document.getElementById("bookModal").style.display = "none";
+document.getElementById("closeDetail").onclick = () => document.getElementById("detailPage").style.display = "none";
+
+document.getElementById("addSuggestionBtn").onclick = () => document.getElementById("suggestionModal").style.display = "block";
+document.getElementById("closeSuggestionModal").onclick = () => document.getElementById("suggestionModal").style.display = "none";
+
+document.getElementById("bookSearch").oninput = applyFilters;
+document.getElementById("categoryFilter").onchange = applyFilters;
+
+document.getElementById("adminDeleteBtn").onclick = async () => {
+    if(confirm("Permanently delete this book?")) {
+        await db.from("books").delete().eq("id", currentBookId);
+        document.getElementById("detailPage").style.display = "none";
+        await loadBooks();
+    }
+};
+
+document.getElementById("bookForm").onsubmit = async (e) => {
+    e.preventDefault();
+    let imageUrl = document.getElementById("thumbnailUrl").value;
+    const file = document.getElementById("thumbnail").files[0];
+
+    if (file) {
+        const name = `${Date.now()}-${file.name}`;
+        const { data: uploadData } = await db.storage.from("book-covers").upload(name, file);
+        if (uploadData) {
+            const { data } = db.storage.from("book-covers").getPublicUrl(name);
+            imageUrl = data.publicUrl;
+        }
+    }
+
+    await db.from("books").insert([{
+        title: document.getElementById("title").value,
+        author: document.getElementById("author").value,
+        isbn: document.getElementById("isbn").value,
+        description: document.getElementById("description").value,
+        category: document.getElementById("categorySelect").value,
+        thumbnail: imageUrl || "https://via.placeholder.com/150"
+    }]);
+    
+    document.getElementById("bookModal").style.display = "none"; 
+    document.getElementById("bookForm").reset();
+    await loadBooks();
+};
+
+document.getElementById("suggestionForm").onsubmit = (e) => {
+    e.preventDefault();
+    
+    const newSuggestion = {
+        title: document.getElementById("sugTitle").value,
+        author: document.getElementById("sugAuthor").value,
+        reason: document.getElementById("sugReason").value,
+        userEmail: currentUser.email,
+        timestamp: new Date().toISOString()
+    };
+    
+    suggestions.push(newSuggestion);
+    saveSuggestions();
+    
+    document.getElementById("suggestionModal").style.display = "none";
+    document.getElementById("suggestionForm").reset();
+    
+    if (currentShelf === "suggestions") {
+        renderSuggestions();
+    }
+};
+</script>
+</body>
+</html>

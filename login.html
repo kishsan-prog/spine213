@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login – Spine Public Library</title>
+    <link rel="icon" type="image/jpeg" href="Spine.jpg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        /* Minimalist aesthetic for the login screen */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Georgia', serif;
+            background-color: #fcfaf7; /* Paper white */
+        }
+
+        .login-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .auth-card {
+            background: white;
+            padding: 50px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .logo-large {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            margin-bottom: 25px;
+            object-fit: cover;
+            border: 2px solid #eee;
+        }
+
+        .submit-btn {
+            background-color: white;
+            color: #333;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            width: 100%;
+            padding: 14px;
+            border-radius: 50px; /* Rounded pill shape for modern look */
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            background-color: #f9f9f9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <img src="Spine.jpg" class="logo-large" alt="Spine Logo" />
+            <h2 style="margin-bottom: 10px; color: #2c2c2c;">Welcome to Spine</h2>
+            <p style="color: #777; font-size: 0.95rem;">Enter the minimalist library.</p>
+        </div>
+        
+        <div style="margin-top: 35px;">
+            <button id="googleBtn" type="button" class="submit-btn">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20">
+                Sign in with Google
+            </button>
+        </div>
+
+        <p style="text-align: center; font-size: 0.8rem; color: #bbb; margin-top: 30px;">
+            Your reading journey starts here.
+        </p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://svjbkzhspdoljkkepwos.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN2amJremhzcGRvbGpra2Vwd29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg5MjA4MzAsImV4cCI6MjA4NDQ5NjgzMH0.2FghI4T31CMAVekvy5s4Prv8fI8noLV3QHrVNyCthkU";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // 1. Log out old sessions to prevent the "auto-redirect" loop
+    async function prepareLoginPage() {
+        await db.auth.signOut();
+        console.log("System ready for fresh login.");
+    }
+    prepareLoginPage();
+
+    // 2. Google OAuth with Live Server Redirect
+    document.getElementById("googleBtn").onclick = async () => {
+        const { error } = await db.auth.signInWithOAuth({ 
+            provider: 'google', 
+            options: { 
+                // Using window.location.origin ensures it goes back to http://127.0.0.1:5500
+                redirectTo: window.location.origin + "/index.html" 
+            } 
+        });
+        if (error) alert("Login Error: " + error.message);
+    };
+</script>
+
+</body>
+</html>
